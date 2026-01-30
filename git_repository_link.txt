@@ -1,0 +1,8 @@
+GitHub Repository Link:
+https://github.com/laka02/IT23225060-ITPM-Assignment1.git
+
+Repository is already configured. To push your code:
+1. Make sure you're in the project directory
+2. Add all files: git add .
+3. Commit: git commit -m "Initial commit: Playwright test suite with TypeScript"
+4. Push: git push -u origin main
