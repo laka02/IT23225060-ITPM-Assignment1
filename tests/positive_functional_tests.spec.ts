@@ -1,99 +1,182 @@
 import { test, expect } from '@playwright/test';
 
-/**
- * Positive Functional Tests
- * These tests verify that the application works correctly with valid inputs and expected behaviors.
- */
-test.describe('Positive Functional Tests', () => {
+const BASE_URL = 'https://www.swifttranslator.com/';
+
+// Test data
+const testCases = [
+  {
+    id: "Pos_Fun_001",
+    name: "Long mixed language input",
+    input: "machan mata adha DSA meeting ekee link eka evapanko puluvan nam.",
+    expected: "මචන් මට අද DSA meeting එකේ link එක එවපන්කො පුලුවන් නම්.",
+  },
+  {
+    id: "Pos_Fun_002",
+    name: "Convert interrogative informal question",
+    input: "oyaa hodhindha?",
+    expected: "ඔයා හොඳින්ද?",
+  },
+  {
+    id: "Pos_Fun_003",
+    name: "Convert informal imperative request",
+    input: "ara file eka puluvannam ikmanata evanna",
+    expected: "අර file එක පුලුවන්නම් ඉක්මනට එවන්න",
+  },
+  {
+    id: "Pos_Fun_004",
+    name: "Imperative command test",
+    input: "mama adha enne naee, eLavaLuth aran gedhara gihin match ekabalanavaa.",
+    expected: "මම අද එන්නෙ නෑ, එළවළුත් අරන් ගෙදර ගිහින් match එක බලනවා.",
+  },
+  {
+    id: "Pos_Fun_005",
+    name: "Convert imperative command",
+    input: "mee emoji tika ayin karala plain text eka vitharak send karanna.",
+    expected: "මේ emoji ටික අයින් කරල plain text එක විතරක් send කරන්න.",
+  },
+  {
+    id: "Pos_Fun_006",
+    name: "Convert negative informal input",
+    input: "oyaa mee vaedee hariyata karalaa naeenee.",
+    expected: "ඔයා මේ වැඩේ හරියට කරලා නෑනේ.",
+  },
+  {
+    id: "Pos_Fun_007",
+    name: "Convert repeated expression input",
+    input: "chutta chutta ehaata yanna",
+    expected: "චුට්ට චුට්ට එහාට යන්න",
+  },
+  {
+    id: "Pos_Fun_008",
+    name: "Convert singlish + english input",
+    input: "meeka click kalaama response eka ikmanata enavaa.",
+    expected: "මේක click කලාම response එක ඉක්මනට එනවා.",
+  },
+  {
+    id: "Pos_Fun_009",
+    name: "Convert interrogative request input",
+    input: "oyaata puluvandha mee akuru tika hariyata liyalaa dhenna?",
+    expected: "ඔයාට පුලුවන්ද මේ අකුරු ටික හරියට ලියලා දෙන්න?",
+  },
+  {
+    id: "Pos_Fun_010",
+    name: "Convert polite request input",
+    input: "sahoodharaya karunakarala mata meeka ivara karaganna udhavvak karanna puluvandha oyaata",
+    expected: "සහෝදරය කරුනකරල මට මේක ඉවර කරගන්න උදව්වක් කරන්න පුලුවන්ද ඔයාට",
+  },
+  {
+    id: "Pos_Fun_011",
+    name: "Convert informal input",
+    input: "hari machan avulak naee.mama oyaage laptop eka balala mokakdha prashnee kiyala hoyalaa kiyannam. podi time ekak dhenna. hadhanna puluvan nam mama call ekak dhiila kiyannam puluvandha baeridha kiyalaa.",
+    expected: "හරි මචන් අවුලක් නෑ.මම ඔයාගෙ laptop එක බලල මොකක්ද ප්‍රශ්නේ කියල හොයලා කියන්නම්. පොඩි time එකක් දෙන්න. හදන්න පුලුවන් නම් මම call එකක් දීල කියන්නම් පුලුවන්ද බැරිද කියලා.",
+  },
+  {
+    id: "Pos_Fun_012",
+    name: "Convert simple input",
+    input: "mata badaginiyii",
+    expected: "මට බඩගිනියී",
+  },
+  {
+    id: "Pos_Fun_013",
+    name: "Complex informal past tense input",
+    input: "machan adha dhavasanam maara avul. udhee bus eka miss unaa.office ekata late unaa, boss ekkath avul mulu dhavasama under pressure. havas venakota patta fed up. meeka nam epaa velaa thiyenne, hithunoth bike ekak gannava vaedata yanna.",
+    expected: "මචන් අද දවසනම් මාර අවුල්. උදේ bus එක miss උනා.office එකට late උනා, boss එක්කත් අවුල් මුලු දවසම under pressure. හවස් වෙනකොට පට්ට fed up. මේක නම් එපා වෙලා තියෙන්නෙ, හිතුනොත් bike එකක් ගන්නව වැඩට යන්න.",
+  },
+  {
+    id: "Pos_Fun_014",
+    name: "Frequently used day-to-day expressions",
+    input: "hari lassanayi machan. uBAta hoDHAta set venavaa.",
+    expected: "හරි ලස්සනයි මචන්. උඹට හොඳට සෙට් වෙනවා.",
+  },
+  {
+    id: "Pos_Fun_015",
+    name: "Convert informal input",
+    input: "poddak inna. mama ennam.",
+    expected: "පොඩ්ඩක් ඉන්න. මම එන්නම්.",
+  },
+  {
+    id: "Pos_Fun_016",
+    name: "Positive informal sentence",
+    input: "vaeda tika tika complete karanna puluvan machan, bayavenna epaa.",
+    expected: "වැඩ ටික ටික complete කරන්න පුලුවන් මචන්, බයවෙන්න එපා.",
+  },
+  {
+    id: "Pos_Fun_017",
+    name: "Convert past tense input",
+    input: "mama gedhara giyaa.",
+    expected: "මම ගෙදර ගියා.",
+  },
+  {
+    id: "Pos_Fun_018",
+    name: "Convert present tense input",
+    input: "api gedhara yanavaa.",
+    expected: "අපි ගෙදර යනවා.",
+  },
+  {
+    id: "Pos_Fun_019",
+    name: "Convert future tense input",
+    input: "mama heta yanavaa",
+    expected: "මම හෙට යනවා",
+  },
+  {
+    id: "Pos_Fun_020",
+    name: "Convert interrogative polite input",
+    input: "karuNaakara  oyaa ehaata  yanavadha?",
+    expected: "කරුණාකර  ඔයා එහාට  යනවද?",
+  },
+  {
+    id: "Pos_Fun_021",
+    name: "Convert english + singlish input with technical terms",
+    input: "mama eyaata kivvaa wifi eka on karalaa email eken whatsapp ekata sign  venna kiyalaa",
+    expected: "මම එයාට කිව්වා wifi එක on කරලා email එකෙන් whatsapp එකට sign  වෙන්න කියලා",
+  },
+  {
+    id: "Pos_Fun_022",
+    name: "Convert English abbreviation input",
+    input: "magee ID eka naethivelaa.",
+    expected: "මගේ ID එක නැතිවෙලා.",
+  },
+  {
+    id: "Pos_Fun_023",
+    name: "Simple greeting conversion",
+    input: "budhu saraNayi!",
+    expected: "බුදු සරණයි!",
+  },
+  {
+    id: "Pos_Fun_024",
+    name: "Compound complex with currency and time formats",
+    input: "machan adha udhee 7.30 ta office yanna laeesthi unaa, eeth traffic nisaa baeri unaa, late unaa. mama gedhara yadhdhi ammaa kivvaa rs. 500 k aran kadeeta gihin haal kiloo 5k geenna kiyalaa. raeeta meeting ekakuth thiyanavaa. eekata yannath oonee. eekata gihin heta udhee paandharama aayith nuvara yannath oonee.",
+    expected: "මචන් අද උදේ 7.30 ට office යන්න ලෑස්ති උනා, ඒත් traffic නිසා බැරි උනා, late උනා. මම ගෙදර යද්දි අම්මා කිව්වා rs. 500 ක් අරන් කඩේට ගිහින් හාල් කිලෝ 5ක් ගේන්න කියලා. රෑට meeting එකකුත් තියනවා. ඒකට යන්නත් ඕනේ. ඒකට ගිහින් හෙට උදේ පාන්දරම ආයිත් නුවර යන්නත් ඕනේ.",
+  },
+];
+
+// Run tests
+test.describe('Positive Functional Tests - Swift Translator', () => {
   
+  // Disable autocorrect before each test
   test.beforeEach(async ({ page }) => {
-    // Navigate to your application URL
-    // Update this URL to match your application
-    // await page.goto('https://your-application-url.com');
-  });
-
-  test('should successfully login with valid credentials', async ({ page }) => {
-    // TODO: Implement login test with valid credentials
-    // Example:
-    // await page.fill('#username', 'valid_user');
-    // await page.fill('#password', 'valid_password');
-    // await page.click('button[type="submit"]');
-    // await expect(page).toHaveURL(/dashboard/);
+    await page.goto(BASE_URL);
     
-    test.skip(); // Remove this when implementing
+    const autocorrectCheckbox = page.locator('input[type="checkbox"]').first();
+    if (await autocorrectCheckbox.isChecked()) {
+      await autocorrectCheckbox.uncheck();
+    }
   });
-
-  test('should successfully submit a form with valid data', async ({ page }) => {
-    // TODO: Implement form submission test
-    // Example:
-    // await page.fill('#name', 'John Doe');
-    // await page.fill('#email', 'john@example.com');
-    // await page.click('button[type="submit"]');
-    // await expect(page.locator('.success-message')).toBeVisible();
-    
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should successfully navigate between pages', async ({ page }) => {
-    // TODO: Implement navigation test
-    // Example:
-    // await page.click('a[href="/about"]');
-    // await expect(page).toHaveURL(/about/);
-    
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should successfully create a new item', async ({ page }) => {
-    // TODO: Implement create item test
-    // Example:
-    // await page.click('button:has-text("Create New")');
-    // await page.fill('#item-name', 'Test Item');
-    // await page.click('button:has-text("Save")');
-    // await expect(page.locator('.item-list')).toContainText('Test Item');
-    
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should successfully update an existing item', async ({ page }) => {
-    // TODO: Implement update item test
-    // Example:
-    // await page.click('.item:first-child .edit-button');
-    // await page.fill('#item-name', 'Updated Item');
-    // await page.click('button:has-text("Update")');
-    // await expect(page.locator('.item:first-child')).toContainText('Updated Item');
-    
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should successfully delete an item', async ({ page }) => {
-    // TODO: Implement delete item test
-    // Example:
-    // const initialCount = await page.locator('.item').count();
-    // await page.click('.item:first-child .delete-button');
-    // await page.click('button:has-text("Confirm")');
-    // await expect(page.locator('.item')).toHaveCount(initialCount - 1);
-    
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should successfully search and filter items', async ({ page }) => {
-    // TODO: Implement search/filter test
-    // Example:
-    // await page.fill('#search-input', 'test query');
-    // await page.press('#search-input', 'Enter');
-    // await expect(page.locator('.search-results')).toBeVisible();
-    
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should successfully upload a file', async ({ page }) => {
-    // TODO: Implement file upload test
-    // Example:
-    // const fileInput = page.locator('input[type="file"]');
-    // await fileInput.setInputFiles('path/to/test-file.pdf');
-    // await page.click('button:has-text("Upload")');
-    // await expect(page.locator('.upload-success')).toBeVisible();
-    
-    test.skip(); // Remove this when implementing
-  });
+  
+  for (const tc of testCases) {
+    test(`${tc.id} - ${tc.name}`, async ({ page }) => {
+      // No need to goto again, already done in beforeEach
+      
+      const inputField = page.getByPlaceholder('Input Your Singlish Text Here.');
+      const outputField = page.locator('div.w-full.h-80.p-3.rounded-lg.ring-1.ring-slate-300.whitespace-pre-wrap.overflow-y-auto.flex-grow.bg-slate-50');
+      
+      await inputField.fill(tc.input);
+      await expect(outputField).not.toBeEmpty({ timeout: 10000 });
+      
+      const actualOutput = await outputField.textContent();
+      expect(actualOutput?.trim()).toBe(tc.expected);
+    });
+  }
+  
 });
+  

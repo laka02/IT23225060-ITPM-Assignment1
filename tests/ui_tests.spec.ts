@@ -1,176 +1,135 @@
 import { test, expect } from '@playwright/test';
 
-/**
- * UI Tests
- * These tests verify the user interface elements, layout, responsiveness, and visual aspects.
- */
-test.describe('UI Tests', () => {
+const BASE_URL = 'https://www.swifttranslator.com/';
+
+// UI test data
+const uiTestCases = [
+  {
+    id: "Pos_UI_001",
+    name: "Translation button functionality",
+    type: "positive",
+    input: "man gedhara yanavaa",
+    expectedContains: "මන්",
+    maxResponseTime: 2000,
+  },
+  {
+    id: "Neg_UI_001",
+    name: "Input box character limit display",
+    type: "negative",
+    input: "mama gedhara yanavaa. ".repeat(50), // Long text (>1000 chars)
+    shouldFail: "Character counter not visible or doesn't exist",
+  },
+];
+
+// Run UI tests
+test.describe('UI Tests - Swift Translator', () => {
   
-  test.beforeEach(async ({ page }) => {
-    // Navigate to your application URL
-    // Update this URL to match your application
-    // await page.goto('https://your-application-url.com');
+  // Pos_UI_001: Real-time translation functionality
+  test('Pos_UI_001 - Translation button functionality', async ({ page }) => {
+    const tc = uiTestCases[0];
+    await page.goto(BASE_URL);
+    
+    const inputField = page.getByPlaceholder('Input Your Singlish Text Here.');
+    const outputField = page.locator('div.w-full.h-80.p-3.rounded-lg.ring-1.ring-slate-300.whitespace-pre-wrap.overflow-y-auto.flex-grow.bg-slate-50');
+    
+    // Measure response time
+    const startTime = Date.now();
+    await inputField.fill(tc.input);
+    await expect(outputField).not.toBeEmpty({ timeout: 10000 });
+    const endTime = Date.now();
+    const responseTime = endTime - startTime;
+    
+    // Verify response time
+    expect(responseTime).toBeLessThan(tc.maxResponseTime!);
+    
+    // Verify output is correct
+    const actualOutput = await outputField.textContent();
+    expect(actualOutput?.trim()).toContain(tc.expectedContains);
+    
+    // Verify output field is visible
+    await expect(outputField).toBeVisible();
+    
+    // Verify output formatting
+    const outputStyles = await outputField.evaluate((el) => {
+      // @ts-ignore - window is available in browser context
+      const styles = window.getComputedStyle(el);
+      return {
+        display: styles.display,
+        visibility: styles.visibility,
+      };
+    });
+    
+    expect(outputStyles.display).not.toBe('none');
+    expect(outputStyles.visibility).not.toBe('hidden');
+    
+    console.log(`✓ Response time: ${responseTime}ms`);
   });
 
-  test('should display all navigation menu items', async ({ page }) => {
-    // TODO: Implement navigation menu visibility test
-    // Example:
-    // await expect(page.locator('nav a[href="/home"]')).toBeVisible();
-    // await expect(page.locator('nav a[href="/about"]')).toBeVisible();
-    // await expect(page.locator('nav a[href="/contact"]')).toBeVisible();
+  // Neg_UI_001: Character counter validation
+  test('Neg_UI_001 - Input box character limit display', async ({ page }) => {
+    const tc = uiTestCases[1];
+    await page.goto(BASE_URL);
     
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should have correct page title', async ({ page }) => {
-    // TODO: Implement page title test
-    // Example:
-    // await expect(page).toHaveTitle(/Your Application Name/);
+    const inputField = page.getByPlaceholder('Input Your Singlish Text Here.');
     
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should display logo correctly', async ({ page }) => {
-    // TODO: Implement logo visibility test
-    // Example:
-    // const logo = page.locator('.logo');
-    // await expect(logo).toBeVisible();
-    // await expect(logo).toHaveAttribute('alt', 'Company Logo');
+    // Type long input
+    await inputField.fill(tc.input);
+    await page.waitForTimeout(1000);
     
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should have responsive design on mobile viewport', async ({ page }) => {
-    // TODO: Implement mobile responsiveness test
-    // Example:
-    // await page.setViewportSize({ width: 375, height: 667 });
-    // await expect(page.locator('.mobile-menu')).toBeVisible();
-    // await expect(page.locator('.desktop-menu')).not.toBeVisible();
+    // Look for character counter element (try multiple possible selectors)
+    const possibleCounterSelectors = [
+      '.character-count',
+      '.char-count',
+      '#char-counter',
+      '[class*="counter"]',
+      '[class*="count"]',
+      '[id*="counter"]',
+      '[id*="count"]',
+      'span:has-text("character")',
+      'div:has-text("character")',
+    ];
     
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should have responsive design on tablet viewport', async ({ page }) => {
-    // TODO: Implement tablet responsiveness test
-    // Example:
-    // await page.setViewportSize({ width: 768, height: 1024 });
-    // await expect(page.locator('.content')).toHaveCSS('max-width', '768px');
+    let characterCounter = null;
+    let counterExists = false;
     
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should display loading spinner during data fetch', async ({ page }) => {
-    // TODO: Implement loading state test
-    // Example:
-    // await page.click('button:has-text("Load Data")');
-    // await expect(page.locator('.spinner')).toBeVisible();
-    // await expect(page.locator('.spinner')).not.toBeVisible({ timeout: 10000 });
+    for (const selector of possibleCounterSelectors) {
+      try {
+        const element = page.locator(selector);
+        const count = await element.count();
+        if (count > 0) {
+          characterCounter = element;
+          counterExists = true;
+          break;
+        }
+      } catch (error) {
+        // Continue to next selector
+      }
+    }
     
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should have proper button styling and hover effects', async ({ page }) => {
-    // TODO: Implement button styling test
-    // Example:
-    // const button = page.locator('button.primary');
-    // await expect(button).toHaveCSS('background-color', 'rgb(0, 123, 255)');
-    // await button.hover();
-    // await expect(button).toHaveCSS('background-color', 'rgb(0, 105, 217)');
+    if (counterExists && characterCounter) {
+      // Counter exists, check if it's visible (should fail)
+      const isVisible = await characterCounter.isVisible();
+      expect(isVisible).toBe(false); // This is the failure
+      console.log('✓ Character counter exists but not visible');
+    } else {
+      // Counter does not exist (this is the failure)
+      expect(counterExists).toBe(false);
+      console.log('✓ Character counter does not exist');
+    }
     
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should display error messages with correct styling', async ({ page }) => {
-    // TODO: Implement error message styling test
-    // Example:
-    // await page.click('button:has-text("Submit")');
-    // const errorMessage = page.locator('.error-message');
-    // await expect(errorMessage).toBeVisible();
-    // await expect(errorMessage).toHaveCSS('color', 'rgb(220, 53, 69)');
+    // Verify user has no feedback about input length
+    const inputValue = await inputField.inputValue();
+    expect(inputValue.length).toBeGreaterThan(1000);
     
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should display success messages with correct styling', async ({ page }) => {
-    // TODO: Implement success message styling test
-    // Example:
-    // await page.fill('#form-field', 'valid input');
-    // await page.click('button:has-text("Submit")');
-    // const successMessage = page.locator('.success-message');
-    // await expect(successMessage).toBeVisible();
-    // await expect(successMessage).toHaveCSS('color', 'rgb(40, 167, 69)');
+    // Try to find any text showing character count
+    const pageContent = await page.content();
+    const hasCharacterInfo = pageContent.includes('character') || 
+                            pageContent.includes('Character') || 
+                            pageContent.includes('limit') ||
+                            pageContent.includes('Limit');
     
-    test.skip(); // Remove this when implementing
+    // Should fail - no character information displayed
+    expect(hasCharacterInfo).toBe(false);
   });
-
-  test('should have accessible form labels', async ({ page }) => {
-    // TODO: Implement accessibility test for labels
-    // Example:
-    // const input = page.locator('#email');
-    // const label = page.locator('label[for="email"]');
-    // await expect(label).toBeVisible();
-    // await expect(input).toHaveAttribute('aria-label');
-    
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should support keyboard navigation', async ({ page }) => {
-    // TODO: Implement keyboard navigation test
-    // Example:
-    // await page.press('body', 'Tab');
-    // await expect(page.locator(':focus')).toBeVisible();
-    // await page.press(':focus', 'Enter');
-    // await expect(page).toHaveURL(/expected-page/);
-    
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should display images with proper alt text', async ({ page }) => {
-    // TODO: Implement image alt text test
-    // Example:
-    // const images = page.locator('img');
-    // const count = await images.count();
-    // for (let i = 0; i < count; i++) {
-    //   await expect(images.nth(i)).toHaveAttribute('alt', /.+/);
-    // }
-    
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should have consistent color scheme throughout the application', async ({ page }) => {
-    // TODO: Implement color scheme consistency test
-    // Example:
-    // const primaryButton = page.locator('button.primary');
-    // const header = page.locator('header');
-    // const primaryColor = await primaryButton.evaluate(el => 
-    //   window.getComputedStyle(el).backgroundColor
-    // );
-    // const headerColor = await header.evaluate(el => 
-    //   window.getComputedStyle(el).backgroundColor
-    // );
-    // expect(primaryColor).toBe(headerColor);
-    
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should display modal correctly when opened', async ({ page }) => {
-    // TODO: Implement modal display test
-    // Example:
-    // await page.click('button:has-text("Open Modal")');
-    // await expect(page.locator('.modal')).toBeVisible();
-    // await expect(page.locator('.modal-overlay')).toBeVisible();
-    // await expect(page.locator('.modal-close-button')).toBeVisible();
-    
-    test.skip(); // Remove this when implementing
-  });
-
-  test('should close modal when clicking outside', async ({ page }) => {
-    // TODO: Implement modal close test
-    // Example:
-    // await page.click('button:has-text("Open Modal")');
-    // await page.click('.modal-overlay');
-    // await expect(page.locator('.modal')).not.toBeVisible();
-    
-    test.skip(); // Remove this when implementing
-  });
+  
 });
