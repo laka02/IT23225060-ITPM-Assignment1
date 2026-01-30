@@ -1,8 +1,18 @@
 GitHub Repository Link:
 https://github.com/laka02/IT23225060-ITPM-Assignment1.git
 
-Repository is already configured. To push your code:
-1. Make sure you're in the project directory
-2. Add all files: git add .
-3. Commit: git commit -m "Initial commit: Playwright test suite with TypeScript"
-4. Push: git push -u origin main
+Repository Status: PUBLIC
+
+This repository contains:
+- Complete Playwright test suite with TypeScript
+- 24 Positive Functional Tests
+- 10 Negative Functional Tests  
+- 2 UI Tests (1 positive, 1 negative)
+- All configuration files (playwright.config.ts, tsconfig.json, package.json)
+- Test case documentation (IT23225060_test_cases.xlsx)
+- README.md with installation and execution instructions
+
+To verify repository access:
+1. Visit: https://github.com/laka02/IT23225060-ITPM-Assignment1
+2. Ensure the repository is set to PUBLIC visibility
+3. Verify all files are present and accessible

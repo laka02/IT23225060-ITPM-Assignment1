@@ -1,6 +1,6 @@
 # Dependencies
 node_modules/
-package-lock.json
+# Note: package-lock.json should be committed for consistent installs
 
 # Playwright
 test-results/
@@ -26,6 +26,6 @@ Thumbs.db
 *.log
 npm-debug.log*
 
-# Excel files (keep only the main submission file)
-*.xlsx
-!IT23225060.xlsx
+# Excel temporary files
+~$*.xlsx
+# Note: IT23225060_test_cases.xlsx should be committed
